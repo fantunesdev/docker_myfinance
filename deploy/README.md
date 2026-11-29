@@ -52,7 +52,7 @@ depois dos testes, com dependências do lock e identificação OCI do commit.
    passa pela entrada padrão do SSH, fica em um diretório Docker temporário
    na VM e é removido ao finalizar. Não é necessário salvar um PAT na VM.
 
-O checkout da infraestrutura no CI usa `GITHUB_TOKEN`; se `fantunesdev/docker`
+O checkout da infraestrutura no CI usa `GITHUB_TOKEN`; se `fantunesdev/docker_myfinance`
 for privado, configure o secret `MYFINANCE_INFRA_TOKEN` com um token que tenha
 somente acesso de leitura a esse repositório. O workflow usa esse secret quando
 disponível. O token padrão do MyFinance não concede acesso automático a outro

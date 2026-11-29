@@ -6,7 +6,7 @@ services:
     image: ${MYFIN_DEV_IMAGE:-myfinance-dev-app-myfin}
     build:
       context: ${MYFINANCE_PATH:-../myfinance}
-      dockerfile: ${DEV_DOCKERFILE:-../docker/Dockerfile.dev}
+      dockerfile: ${DEV_DOCKERFILE:-../docker_myfinance/Dockerfile.dev}
       network: ${DEV_BUILD_NETWORK:-default}
     init: true
     user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
@@ -96,7 +96,7 @@ services:
     profiles: ["classifier"]
     build:
       context: ${CLASSIFIER_PATH:-../transaction_classifier}
-      dockerfile: ${DEV_DOCKERFILE:-../docker/Dockerfile.dev}
+      dockerfile: ${DEV_DOCKERFILE:-../docker_myfinance/Dockerfile.dev}
       network: ${DEV_BUILD_NETWORK:-default}
     init: true
     user: "${DEV_UID:-1000}:${DEV_GID:-1000}"

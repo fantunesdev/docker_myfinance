@@ -109,10 +109,17 @@ Mantenha os repositórios lado a lado:
 
 ```text
 ~/git/dev/
-├── docker/
+├── docker_myfinance/
 ├── myfinance/
 └── transaction_classifier/
 ```
+
+A pasta deste repositório se chama `docker_myfinance`. Em instalações existentes,
+mantenha o caminho do checkout de produção e o nome do projeto Compose para
+continuar usando os mesmos volumes e redes. Ao renomear um checkout existente,
+configure `COMPOSE_PROJECT_NAME` no `.env` com o nome anterior, obtido por
+`docker compose config --format json` (campo `name`) antes da mudança.
+O desenvolvimento usa o nome fixo `myfinance-dev` e seu próprio `.env.dev`.
 
 O nome encontrado no disco para o classificador é `transaction_classifier`.
 Se a pasta se chamar `transaction-classifier`, ajuste `CLASSIFIER_PATH` em `.env.dev`.
@@ -122,7 +129,7 @@ absoluto para `DEV_DOCKERFILE` em `.env.dev`.
 
 ### Primeiro uso
 
-Execute na pasta `~/git/dev/docker`:
+Execute na pasta `~/git/dev/docker_myfinance`:
 
 ```bash
 cp .env.dev.example .env.dev
