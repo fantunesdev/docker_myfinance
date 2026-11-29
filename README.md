@@ -460,3 +460,24 @@ O Compose repassa a chave aos serviços Django. O procedimento funcional, as
 regras para API, sessão e recuperação administrativa estão documentados em
 `myfinance/docs/identidade-2fa.md`. As configurações Nginx omitem também os
 links de confirmação de e-mail dos access logs; atualize o proxy externo.
+
+## Mídia privada de sonhos
+
+Os caminhos físicos `/media/uploads/dreams` e `/media/uploads/dream-documents`,
+incluindo seus descendentes, retornam 404 no proxy. Fotos e PDFs privados são
+servidos pelas rotas do Django que verificam o proprietário. A mídia pública
+como `/media/img/` permanece disponível.
+
+O bloqueio deve existir no proxy TLS externo e nas configurações interna e
+blue/green. Atualizar a configuração local não a publica no servidor: valide
+`nginx -t` em cada proxy e aplique pelo procedimento de implantação existente.
+Uma mudança de slot não deve remover os bloqueios.
+
+Regressão estática, sem rede ou dados reais:
+
+```sh
+python3 -m unittest discover -s tests -p test_private_media.py -v
+```
+
+Esses testes conferem o contrato das configurações versionadas; não substituem
+validação de sintaxe pelo Nginx nem verificação de implantação.

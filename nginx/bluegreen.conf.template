@@ -44,6 +44,12 @@ server {
         try_files /@ACTIVE@$uri /@PREVIOUS@$uri =404;
     }
 
+    # Private dream files must only be served by the owner-authorized Django views.
+    location = /media/uploads/dreams { return 404; }
+    location ^~ /media/uploads/dreams/ { return 404; }
+    location = /media/uploads/dream-documents { return 404; }
+    location ^~ /media/uploads/dream-documents/ { return 404; }
+
     location /media/ {
         alias /media/;
     }
