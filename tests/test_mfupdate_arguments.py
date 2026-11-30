@@ -12,10 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 UPDATE_CASES = [
     (('-tc',), ['transaction_classifier']),
     (('-d',), ['']),
-    (('-a',), ['myfinance', 'transaction_classifier', '']),
+    (('-a',), ['myfinance', 'transaction_classifier', '', '../reverse_proxy']),
     (('-d', '-tc'), ['transaction_classifier', '']),
     (('-tc', '-tc'), ['transaction_classifier']),
-    (('-tc', '-a', '-d', '-a'), ['myfinance', 'transaction_classifier', '']),
+    (('-tc', '-a', '-d', '-a'), ['myfinance', 'transaction_classifier', '', '../reverse_proxy']),
+    (('-r',), ['../reverse_proxy']),
+    (('-r', '-r'), ['../reverse_proxy']),
+    (('-r', '-d', '-tc'), ['transaction_classifier', '', '../reverse_proxy']),
+    (('-a', '-r'), ['myfinance', 'transaction_classifier', '', '../reverse_proxy']),
 ]
 
 
@@ -68,7 +72,7 @@ if name != 'ssh':
                 result = self.run_script(*flags)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(self.recorded_calls(), [
-                    ['git', '-C', str(self.project / path), 'pull', '--ff-only'] for path in paths])
+                    ['git', '-C', str((self.project / path).resolve()), 'pull', '--ff-only'] for path in paths])
                 self.assertFalse((self.project / '.mfdeploy/lock').exists())
 
     def test_failure_stops_updates_releases_lock_and_preserves_exit_code(self):
@@ -98,7 +102,7 @@ if name != 'ssh':
 
     def test_help_and_invalid_flags_do_not_connect_or_mutate(self):
         for launcher in (False, True):
-            for args, expected in ((('--help',), 0), (('--invalid',), 1)):
+            for args, expected in ((('--help',), 0), (('--invalid',), 1), (('-r', '--invalid'), 1)):
                 with self.subTest(launcher=launcher, args=args):
                     result = self.run_script(*args, launcher=launcher)
                     self.assertEqual(result.returncode, expected)
@@ -118,9 +122,40 @@ if name != 'ssh':
                 self.assertEqual(calls[0][:3], ['ssh', '-t', 'producao'])
                 self.assertNotIn('Version.objects', calls[0][-1])
                 self.assertEqual(calls[1:], [
-                    ['git', '-C', str(self.project / path), 'pull', '--ff-only'] for path in paths])
+                    ['git', '-C', str((self.project / path).resolve()), 'pull', '--ff-only'] for path in paths])
                 self.assertFalse((self.project / 'legacy-deploy-started').exists())
                 self.assertFalse((self.project / '.mfdeploy/lock').exists())
+
+    def test_reverse_proxy_path_can_be_overridden_without_shell_interpolation(self):
+        target = self.base / 'proxy with spaces; $(touch unexpected)'
+        for launcher in (False, True):
+            with self.subTest(launcher=launcher):
+                self.calls.unlink(missing_ok=True)
+                result = self.run_script('-r', launcher=launcher, EXECUTE_SSH='1', REVERSE_PROXY_DIR=str(target))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                calls = [call for call in self.recorded_calls() if call[0] != 'ssh']
+                self.assertEqual(calls, [['git', '-C', str(target), 'pull', '--ff-only']])
+                self.assertFalse((self.project / '.mfdeploy/lock').exists())
+
+    def test_reverse_proxy_failure_releases_the_lock_and_preserves_exit_code(self):
+        for launcher in (False, True):
+            with self.subTest(launcher=launcher):
+                self.calls.unlink(missing_ok=True)
+                result = self.run_script('-r', launcher=launcher, EXECUTE_SSH='1', GIT_STATUS='7')
+                self.assertEqual(result.returncode, 7, result.stderr)
+                calls = [call for call in self.recorded_calls() if call[0] != 'ssh']
+                self.assertEqual(calls, [['git', '-C', str(self.base / 'reverse_proxy'), 'pull', '--ff-only']])
+                self.assertFalse((self.project / '.mfdeploy/lock').exists())
+
+    def test_reverse_proxy_update_respects_the_existing_deploy_lock(self):
+        (self.project / '.mfdeploy/lock').mkdir(parents=True)
+        for launcher in (False, True):
+            with self.subTest(launcher=launcher):
+                self.calls.unlink(missing_ok=True)
+                result = self.run_script('-r', launcher=launcher, EXECUTE_SSH='1')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(any(call[0] == 'git' for call in self.recorded_calls()))
+                self.assertTrue((self.project / '.mfdeploy/lock').exists())
 
     def test_launcher_without_flags_keeps_myfinance_deploy(self):
         result = self.run_script(launcher=True)

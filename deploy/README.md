@@ -148,11 +148,13 @@ recuperação conforme o README principal.
 O comando manual antigo, sem `DEPLOY_IMAGE`, continua construindo na VM. O
 acionador em `~/git/bin/mfupdate` também mantém seu registro por contagem de
 commits; ele é um caminho manual separado e não participa do novo pipeline.
-Sua cópia versionada está em `deploy/mfupdate-remote`. As opções `-tc` e `-d`
-atualizam somente as branches atuais do classificador e da infraestrutura,
-respectivamente, sem publicar o MyFinance nem registrar versão. Podem ser
-combinadas. A opção `-a` atualiza os três repositórios, na ordem MyFinance,
-classificador e Docker. Com opções, o acionador executa os pulls diretamente
+Sua cópia versionada está em `deploy/mfupdate-remote`. As opções `-tc`, `-d` e `-r`
+atualizam somente as branches atuais do classificador, da infraestrutura e do
+`reverse_proxy`, respectivamente, sem publicar o MyFinance nem registrar versão. Podem ser
+combinadas. A opção `-a` atualiza os quatro repositórios, na ordem MyFinance,
+classificador, Docker e `reverse_proxy`. O proxy é procurado na pasta irmã de
+`BASEDIR` (padrão `/docker/reverse_proxy`); `REVERSE_PROXY_DIR` no ambiente remoto
+permite outro caminho. Com opções, o acionador executa os pulls diretamente
 por SSH, sem depender da versão do script remoto e sem chamá-lo. Sem argumentos,
 o acionador mantém o deploy manual do MyFinance.
 O deploy não executa mais `builder prune` ou `image prune` globais. A manutenção

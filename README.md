@@ -302,9 +302,10 @@ diretório de backups; os arquivos servidos pelo Nginx ficam em `static/`.
 O `mfupdate` também aceita atualizações de código sem executar deploy:
 
 ```sh
-mfupdate -a        # atualiza MyFinance, classificador e Docker, nessa ordem
+mfupdate -a        # atualiza MyFinance, classificador, Docker e reverse_proxy, nessa ordem
 mfupdate -tc       # git pull --ff-only em transaction_classifier/
 mfupdate -d        # git pull --ff-only no repositório Docker
+mfupdate -r        # git pull --ff-only no repositório reverse_proxy
 mfupdate -tc -d    # atualiza os dois, primeiro o classificador
 mfupdate --help
 ```
@@ -320,6 +321,8 @@ na VM `producao`, sem chamar o script de deploy remoto. Isso permite usar
 `mfupdate -d` mesmo quando a VM ainda tem um `mfupdate` antigo, que ignoraria
 os argumentos e iniciaria um deploy. Os caminhos seguem o
 `BASEDIR` configurado no ambiente remoto, com padrão `/docker/myfinance`.
+O `reverse_proxy` fica na pasta irmã, `/docker/reverse_proxy` por padrão;
+defina `REVERSE_PROXY_DIR` no ambiente remoto para usar outro caminho.
 
 Execute `mfupdate` como antes, após atualizar este checkout de infraestrutura
 com `git -C /docker/myfinance pull --ff-only`. O script atualiza somente o clone

@@ -5,17 +5,20 @@ set -eu
 UPDATE_MYFINANCE=false
 UPDATE_TC=false
 UPDATE_DOCKER=false
+UPDATE_REVERSE_PROXY=false
 for ARG in "$@"; do
     case "$ARG" in
-        -a) UPDATE_MYFINANCE=true; UPDATE_TC=true; UPDATE_DOCKER=true ;;
+        -a) UPDATE_MYFINANCE=true; UPDATE_TC=true; UPDATE_DOCKER=true; UPDATE_REVERSE_PROXY=true ;;
         -tc) UPDATE_TC=true ;;
         -d) UPDATE_DOCKER=true ;;
+        -r) UPDATE_REVERSE_PROXY=true ;;
         -h|--help)
-            echo 'Uso: mfupdate [-a] [-tc] [-d]'
+            echo 'Uso: mfupdate [-a] [-tc] [-d] [-r]'
             echo 'Sem argumentos: publica o MyFinance na VM.'
-            echo '-a: atualiza somente as branches atuais de MyFinance, transaction_classifier e Docker na VM.'
+            echo '-a: atualiza somente as branches atuais de MyFinance, transaction_classifier, Docker e reverse_proxy na VM.'
             echo '-tc: atualiza somente a branch atual de transaction_classifier na VM.'
             echo '-d: atualiza somente a branch atual do repositório Docker na VM.'
+            echo '-r: atualiza somente a branch atual de reverse_proxy na VM.'
             echo 'As opções podem ser combinadas; não fazem build nem reiniciam serviços.'
             exit 0 ;;
         *) echo "Argumento desconhecido: $ARG. Use mfupdate --help." >&2; exit 1 ;;
@@ -47,12 +50,18 @@ if [ "$UPDATE_DOCKER" = true ]; then
     echo 'Atualizando a branch atual do repositório Docker...'
     git -C "$BASEDIR" pull --ff-only
 fi
+if [ "$UPDATE_REVERSE_PROXY" = true ]; then
+    REVERSE_PROXY_DIR="${REVERSE_PROXY_DIR:-$(dirname "$BASEDIR")/reverse_proxy}"
+    echo 'Atualizando a branch atual de reverse_proxy...'
+    git -C "$REVERSE_PROXY_DIR" pull --ff-only
+fi
 REMOTE
 )
     REMOTE_COMMAND="set -eu
 UPDATE_MYFINANCE=$UPDATE_MYFINANCE
 UPDATE_TC=$UPDATE_TC
 UPDATE_DOCKER=$UPDATE_DOCKER
+UPDATE_REVERSE_PROXY=$UPDATE_REVERSE_PROXY
 $REMOTE_BODY"
     exec ssh -t producao "$REMOTE_COMMAND"
 fi

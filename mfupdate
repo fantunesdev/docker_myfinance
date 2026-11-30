@@ -5,23 +5,26 @@ BASEDIR="${BASEDIR:-/docker/myfinance}"
 UPDATE_MYFINANCE=false
 UPDATE_TC=false
 UPDATE_DOCKER=false
+UPDATE_REVERSE_PROXY=false
 for ARG in "$@"; do
     case "$ARG" in
-        -a) UPDATE_MYFINANCE=true; UPDATE_TC=true; UPDATE_DOCKER=true ;;
+        -a) UPDATE_MYFINANCE=true; UPDATE_TC=true; UPDATE_DOCKER=true; UPDATE_REVERSE_PROXY=true ;;
         -tc) UPDATE_TC=true ;;
         -d) UPDATE_DOCKER=true ;;
+        -r) UPDATE_REVERSE_PROXY=true ;;
         -h|--help)
-            echo 'Uso: mfupdate [-a] [-tc] [-d]'
+            echo 'Uso: mfupdate [-a] [-tc] [-d] [-r]'
             echo 'Sem argumentos: publica o MyFinance pelo fluxo habitual.'
-            echo '-a: atualiza somente as branches atuais de MyFinance, transaction_classifier e Docker.'
+            echo '-a: atualiza somente as branches atuais de MyFinance, transaction_classifier, Docker e reverse_proxy.'
             echo '-tc: atualiza somente a branch atual de transaction_classifier.'
             echo '-d: atualiza somente a branch atual do repositório Docker.'
+            echo '-r: atualiza somente a branch atual de reverse_proxy.'
             echo 'As opções podem ser combinadas; não fazem build nem reiniciam serviços.'
             exit 0 ;;
         *) echo "Argumento desconhecido: $ARG. Use mfupdate --help." >&2; exit 1 ;;
     esac
 done
-if [ "$UPDATE_TC" = true ] || [ "$UPDATE_DOCKER" = true ]; then
+if [ "$UPDATE_TC" = true ] || [ "$UPDATE_DOCKER" = true ] || [ "$UPDATE_REVERSE_PROXY" = true ]; then
     # O shell filho lê todo o programa antes do pull: -d pode alterar este arquivo.
     # Usa o mesmo lock do deploy para não atualizar a infraestrutura durante uma troca.
     exec sh -eu -c '
@@ -29,6 +32,7 @@ if [ "$UPDATE_TC" = true ] || [ "$UPDATE_DOCKER" = true ]; then
         update_tc=$2
         update_docker=$3
         update_myfinance=$4
+        update_reverse_proxy=$5
         state="$basedir/.mfdeploy"
         mkdir -p "$state"
         if ! mkdir "$state/lock" 2>/dev/null; then
@@ -50,7 +54,12 @@ if [ "$UPDATE_TC" = true ] || [ "$UPDATE_DOCKER" = true ]; then
             echo "Atualizando a branch atual do repositório Docker..."
             git -C "$basedir" pull --ff-only
         fi
-    ' sh "$BASEDIR" "$UPDATE_TC" "$UPDATE_DOCKER" "$UPDATE_MYFINANCE"
+        if [ "$update_reverse_proxy" = true ]; then
+            reverse_proxy_dir="${REVERSE_PROXY_DIR:-$(dirname "$basedir")/reverse_proxy}"
+            echo "Atualizando a branch atual de reverse_proxy..."
+            git -C "$reverse_proxy_dir" pull --ff-only
+        fi
+    ' sh "$BASEDIR" "$UPDATE_TC" "$UPDATE_DOCKER" "$UPDATE_MYFINANCE" "$UPDATE_REVERSE_PROXY"
 fi
 TEST_TIMEOUT="${TEST_TIMEOUT:-60}"
 DRAIN_TIMEOUT="${DRAIN_TIMEOUT:-60}"
