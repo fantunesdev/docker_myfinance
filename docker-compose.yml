@@ -34,6 +34,13 @@ x-app-runtime: &app-runtime
     PASSWORD_RESET_RATE_WINDOW: "${PASSWORD_RESET_RATE_WINDOW:-900}"
     PASSWORD_RESET_IP_LIMIT: "${PASSWORD_RESET_IP_LIMIT:-30}"
     PASSWORD_RESET_EMAIL_LIMIT: "${PASSWORD_RESET_EMAIL_LIMIT:-3}"
+    IMPORT_MAX_BYTES: "${IMPORT_MAX_BYTES:-5242880}"
+    IMPORT_MAX_ROWS: "${IMPORT_MAX_ROWS:-1000}"
+    IMPORT_MAX_PREDICTIONS: "${IMPORT_MAX_PREDICTIONS:-100}"
+    IMPORT_TIMEOUT_SECONDS: "${IMPORT_TIMEOUT_SECONDS:-20}"
+    LOGIN_RATE_WINDOW: "${LOGIN_RATE_WINDOW:-300}"
+    LOGIN_ACCOUNT_LIMIT: "${LOGIN_ACCOUNT_LIMIT:-10}"
+    LOGIN_IP_LIMIT: "${LOGIN_IP_LIMIT:-60}"
     MYSQL_USER: "${MYFIN_MYSQL_USER}"
     MYSQL_PASSWORD: "${MYFIN_MYSQL_PASSWORD}"
     MYSQL_DATABASE: "${MYFIN_MYSQL_DATABASE}"
@@ -144,7 +151,7 @@ services:
   nginx-myfin:
     container_name: nginx-myfin
     restart: unless-stopped
-    image: nginx:1.19.0-alpine
+    image: nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
     volumes:
       - ./static/:/static/
       - ./myfinance/media/:/media/
