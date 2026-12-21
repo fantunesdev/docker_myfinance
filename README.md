@@ -5,9 +5,10 @@
 O pipeline GitHub Actions testa o MyFinance, constrói uma imagem no CI e publica
 na VM por digest usando o blue/green do `mfupdate`. A configuração do runner,
 das variáveis e a recuperação de falhas estão em [deploy/README.md](deploy/README.md).
-O modo manual do `mfupdate` continua disponível. A limpeza do deploy remove
-somente referências de imagens gerenciadas por ele; caches globais do Docker
-precisam de manutenção separada.
+O `mfupdate` limpa imagens antigas gerenciadas, imagens dangling e cache de
+build quando os containers esperados de MyFinance, MyProd e do proxy estão
+ativos. Não remove volumes nem imagens tagueadas; se algum estiver parado,
+adia a limpeza global.
 
 ## HTTPS na VM da rede local
 
@@ -412,8 +413,10 @@ precisam ser compatíveis com a versão anterior: adicione estruturas novas ante
 de usá-las e remova estruturas antigas em uma atualização posterior. O backup
 de imagem não desfaz alterações no banco, mesmo quando a validação HTTP falha.
 `BACKUP_KEEP` mantém até três backups de imagem por padrão. A limpeza preserva
-as tags das duas imagens referenciadas pelo estado dos slots, além dos backups,
-e não remove volumes.
+as tags das duas imagens referenciadas pelo estado dos slots, além dos backups.
+Quando os serviços de MyFinance e MyProd, os workers, bancos, classificador,
+Nginx e proxy estão rodando, também remove imagens dangling e cache de build.
+Se algum deles estiver parado, essa limpeza é adiada. Volumes nunca são removidos.
 
 
 ## Recuperação de senha

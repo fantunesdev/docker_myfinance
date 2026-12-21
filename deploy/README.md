@@ -157,8 +157,11 @@ classificador, Docker e `reverse_proxy`. O proxy é procurado na pasta irmã de
 permite outro caminho. Com opções, o acionador executa os pulls diretamente
 por SSH, sem depender da versão do script remoto e sem chamá-lo. Sem argumentos,
 o acionador mantém o deploy manual do MyFinance.
-O deploy não executa mais `builder prune` ou `image prune` globais. A manutenção
-de caches do host e a retenção de imagens no GHCR devem ser feitas separadamente.
+Após criar o backup, o `mfupdate` só limpa recursos quando os containers de
+MyFinance, MyProd e do proxy estão em execução, incluindo os bancos, os workers
+e o classificador. Nesse caso, remove imagens dangling e cache de build, além
+de aplicar a retenção configurada para backups e releases. Não remove volumes
+nem imagens tagueadas; com qualquer container esperado parado, adia essa limpeza.
 
 ## Verificação local
 

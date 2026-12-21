@@ -132,6 +132,17 @@ current_compose() { BASEDIR="$BASEDIR" "$BASEDIR/mfcompose" "$@"; }
 candidate_compose() { compose --profile "$NEXT" -f "$STATE/$NEXT.yml" "$@"; }
 
 clean_docker_images() {
+    # A limpeza global só é segura quando o ambiente esperado está operacional.
+    # Mantém volumes e imagens com tags; remove cache de build e imagens dangling.
+    for REQUIRED_CONTAINER in "$CURRENT_CONTAINER" mysql-myfin redis-myfin nginx-myfin \
+        myfinance-investment-history myfinance-password-reset-email transaction-classifier \
+        app-myprod-blue app-myprod nginx-myprod mysql-myprod nginx-proxy; do
+        if [ -z "$REQUIRED_CONTAINER" ] || \
+            [ "$(docker inspect --format '{{.State.Running}}' "$REQUIRED_CONTAINER" 2>/dev/null || true)" != true ]; then
+            echo "Limpeza Docker ignorada: container esperado não está ativo ($REQUIRED_CONTAINER)." >&2
+            return 0
+        fi
+    done
     echo "Limpando Docker; mantendo o backup atual e até $BACKUP_KEEP backups no total..."
 
     # Os nomes têm data/hora ordenável. Sempre preserva o backup desta execução,
@@ -165,7 +176,8 @@ clean_docker_images() {
         done
     fi
 
-    # A limpeza global de imagens/cache pertence à manutenção do host.
+    docker image prune -f || echo 'Aviso: não foi possível remover imagens dangling.' >&2
+    docker builder prune -af || echo 'Aviso: não foi possível remover o cache de build.' >&2
 }
 
 cleanup() {
@@ -362,4 +374,5 @@ if [ -n "$DEPLOY_IMAGE" ]; then
     rm -f "$STATE/version-registration-pending"
 fi
 echo "Atualização concluída. Slot ativo: $NEXT; imagem: $VALIDATED_IMAGE"
+CURRENT_CONTAINER=$CANDIDATE
 clean_docker_images
