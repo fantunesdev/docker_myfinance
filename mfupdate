@@ -143,7 +143,8 @@ clean_docker_images() {
     # A limpeza global só é segura quando o ambiente esperado está operacional.
     # Mantém volumes e imagens com tags; remove cache de build e imagens dangling.
     for REQUIRED_CONTAINER in "$CURRENT_CONTAINER" mysql-myfin redis-myfin nginx-myfin \
-        myfinance-investment-history myfinance-password-reset-email transaction-classifier \
+        myfinance-investment-history myfinance-password-reset-email \
+        myfinance-invoice-report-email transaction-classifier \
         app-myprod-blue app-myprod nginx-myprod mysql-myprod nginx-proxy; do
         if [ -z "$REQUIRED_CONTAINER" ] || \
             [ "$(docker inspect --format '{{.State.Running}}' "$REQUIRED_CONTAINER" 2>/dev/null || true)" != true ]; then
@@ -303,6 +304,8 @@ services:
     image: $RELEASE_IMAGE
   password-reset-email:
     image: $RELEASE_IMAGE
+  invoice-report-email:
+    image: $RELEASE_IMAGE
   nginx-myfin:
     volumes:
       - $STATE/nginx:/etc/nginx/conf.d:ro
@@ -409,6 +412,7 @@ docker rm "$CURRENT_CONTAINER"
 # Reinicia somente o worker, na mesma imagem da aplicação; banco e Redis permanecem.
 current_compose up -d --no-deps investment-history
 current_compose up -d --no-deps password-reset-email
+current_compose up -d --no-deps invoice-report-email
 if [ -n "$DEPLOY_IMAGE" ]; then
     printf '%s\n' "$DEPLOY_COMMIT" > "$STATE/version-registration-pending"
     if ! docker exec -i "$CANDIDATE" python - "$DEPLOY_COMMIT" < "$BASEDIR/deploy/register_version.py"; then
