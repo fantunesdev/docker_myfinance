@@ -131,6 +131,21 @@ services:
       myfin-net:
         ipv4_address: 172.18.0.10
 
+  invoice-report-email:
+    container_name: myfinance-invoice-report-email
+    image: myfinance-app-myfin
+    restart: unless-stopped
+    command: ["python", "manage.py", "process_invoice_email_reports"]
+    environment: *myfinance-environment
+    volumes:
+      - ./myfinance/logs/:/myfinance/logs/
+    depends_on:
+      - mysql-myfin
+      - redis-myfin
+    networks:
+      myfin-net:
+        ipv4_address: 172.18.0.11
+
   mysql-myfin:
     container_name: mysql-myfin
     restart: unless-stopped
