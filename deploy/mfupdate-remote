@@ -12,13 +12,17 @@ for ARG in "$@"; do
         -tc) UPDATE_TC=true ;;
         -d) UPDATE_DOCKER=true ;;
         -r) UPDATE_REVERSE_PROXY=true ;;
+        -c)
+            [ "$#" -eq 1 ] || { echo 'A opção -c deve ser usada sozinha.' >&2; exit 1; }
+            exec ssh -t producao 'BASEDIR="${BASEDIR:-/docker/myfinance}"; CLEAN_DOCKER_ONLY=true "$BASEDIR/mfupdate"' ;;
         -h|--help)
-            echo 'Uso: mfupdate [-a] [-tc] [-d] [-r]'
+            echo 'Uso: mfupdate [-a] [-tc] [-d] [-r] | mfupdate -c'
             echo 'Sem argumentos: publica o MyFinance na VM.'
             echo '-a: atualiza somente as branches atuais de MyFinance, transaction_classifier, Docker e reverse_proxy na VM.'
             echo '-tc: atualiza somente a branch atual de transaction_classifier na VM.'
             echo '-d: atualiza somente a branch atual do repositório Docker na VM.'
             echo '-r: atualiza somente a branch atual de reverse_proxy na VM.'
+            echo '-c: limpa imagens antigas e cache Docker, se os containers esperados estiverem ativos.'
             echo 'As opções podem ser combinadas; não fazem build nem reiniciam serviços.'
             exit 0 ;;
         *) echo "Argumento desconhecido: $ARG. Use mfupdate --help." >&2; exit 1 ;;

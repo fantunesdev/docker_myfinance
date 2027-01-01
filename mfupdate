@@ -6,6 +6,9 @@ UPDATE_MYFINANCE=false
 UPDATE_TC=false
 UPDATE_DOCKER=false
 UPDATE_REVERSE_PROXY=false
+if [ "$#" -eq 1 ] && [ "$1" = -c ]; then
+    exec ssh -t producao 'BASEDIR="${BASEDIR:-/docker/myfinance}"; CLEAN_DOCKER_ONLY=true "$BASEDIR/mfupdate"'
+fi
 for ARG in "$@"; do
     case "$ARG" in
         -a) UPDATE_MYFINANCE=true; UPDATE_TC=true; UPDATE_DOCKER=true; UPDATE_REVERSE_PROXY=true ;;
@@ -13,12 +16,13 @@ for ARG in "$@"; do
         -d) UPDATE_DOCKER=true ;;
         -r) UPDATE_REVERSE_PROXY=true ;;
         -h|--help)
-            echo 'Uso: mfupdate [-a] [-tc] [-d] [-r]'
+            echo 'Uso: mfupdate [-a] [-tc] [-d] [-r] | mfupdate -c'
             echo 'Sem argumentos: publica o MyFinance pelo fluxo habitual.'
             echo '-a: atualiza somente as branches atuais de MyFinance, transaction_classifier, Docker e reverse_proxy.'
             echo '-tc: atualiza somente a branch atual de transaction_classifier.'
             echo '-d: atualiza somente a branch atual do repositório Docker.'
             echo '-r: atualiza somente a branch atual de reverse_proxy.'
+            echo '-c: limpa imagens antigas e cache Docker, se os containers esperados estiverem ativos.'
             echo 'As opções podem ser combinadas; não fazem build nem reiniciam serviços.'
             exit 0 ;;
         *) echo "Argumento desconhecido: $ARG. Use mfupdate --help." >&2; exit 1 ;;
@@ -151,7 +155,8 @@ clean_docker_images() {
         --filter 'reference=docker_myfinance_app-myfin-bkp:*' \
         --format '{{.Repository}}:{{.Tag}}'); then
         BACKUP_TAGS=$(printf '%s\n' "$BACKUP_TAGS" | LC_ALL=C sort -ru)
-        KEPT_BACKUPS=1
+        KEPT_BACKUPS=0
+        [ -z "$BKP_IMAGE" ] || KEPT_BACKUPS=1
         for BACKUP_TAG in $BACKUP_TAGS; do
             [ "$BACKUP_TAG" = "$BKP_IMAGE" ] && continue
             if [ "$KEPT_BACKUPS" -lt "$BACKUP_KEEP" ]; then
@@ -179,6 +184,21 @@ clean_docker_images() {
     docker image prune -f || echo 'Aviso: não foi possível remover imagens dangling.' >&2
     docker builder prune -af || echo 'Aviso: não foi possível remover o cache de build.' >&2
 }
+
+if [ "${CLEAN_DOCKER_ONLY:-false}" = true ]; then
+    trap 'rmdir "$STATE/lock"' 0
+    ACTIVE=legacy
+    if [ -f "$STATE/active" ]; then ACTIVE=$(cat "$STATE/active"); fi
+    case "$ACTIVE" in
+        legacy) CURRENT_SERVICE=app-myfin ;;
+        blue) CURRENT_SERVICE=app-myfin-blue ;;
+        green) CURRENT_SERVICE=app-myfin-green ;;
+        *) echo 'Estado de deploy inválido.' >&2; exit 1 ;;
+    esac
+    CURRENT_CONTAINER=$(current_compose ps -q "$CURRENT_SERVICE")
+    clean_docker_images
+    exit 0
+fi
 
 cleanup() {
     STATUS=$?
@@ -223,6 +243,26 @@ CURRENT_CONTAINER=$(current_compose ps -q "$CURRENT_SERVICE")
 if [ -z "$CURRENT_CONTAINER" ] || [ "$(docker inspect --format '{{.State.Running}}' "$CURRENT_CONTAINER")" != true ]; then
     echo 'A aplicação atual precisa estar em execução para validar a atualização.' >&2
     exit 1
+fi
+if [ -z "$DEPLOY_IMAGE" ]; then
+    # Confere o upstream antes do backup e do build. O deploy manual pode ser
+    # repetido de propósito, então pergunta antes de reconstruir sem mudanças.
+    git -C "$BASEDIR/myfinance" fetch --quiet
+    LOCAL_COMMIT=$(git -C "$BASEDIR/myfinance" rev-parse HEAD)
+    UPSTREAM_COMMIT=$(git -C "$BASEDIR/myfinance" rev-parse '@{u}')
+    if [ "$LOCAL_COMMIT" = "$UPSTREAM_COMMIT" ]; then
+        echo 'O MyFinance já está atualizado com o upstream.'
+        if [ ! -r /dev/tty ]; then
+            echo 'Não há terminal interativo para confirmar; deploy cancelado.' >&2
+            exit 1
+        fi
+        printf 'Tem certeza de que deseja continuar e reconstruir a imagem? [s/N] ' >/dev/tty
+        IFS= read -r CONFIRM < /dev/tty || CONFIRM=''
+        case "$CONFIRM" in
+            s|S|sim|SIM|Sim) ;;
+            *) echo 'Deploy cancelado.'; exit 0 ;;
+        esac
+    fi
 fi
 ACTUAL_IMAGE=$(docker inspect --format '{{.Image}}' "$CURRENT_CONTAINER")
 docker tag "$ACTUAL_IMAGE" "$BKP_IMAGE"

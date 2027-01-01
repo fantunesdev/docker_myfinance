@@ -308,13 +308,16 @@ mfupdate -tc       # git pull --ff-only em transaction_classifier/
 mfupdate -d        # git pull --ff-only no repositório Docker
 mfupdate -r        # git pull --ff-only no repositório reverse_proxy
 mfupdate -tc -d    # atualiza os dois, primeiro o classificador
+mfupdate -c        # limpa imagens antigas e cache Docker, se os containers esperados estiverem ativos
 mfupdate --help
 ```
 
 Com essas opções, somente a branch atual e seu upstream são atualizados; não há
 troca de branch, build, migrations, reinício de containers ou registro de versão.
 Uma falha interrompe a sequência. O mesmo lock do deploy impede atualizações
-concorrentes. Sem argumentos, permanece o deploy habitual do MyFinance.
+concorrentes. A opção `-c` deve ser usada sozinha e aplica as mesmas proteções
+de limpeza do deploy; se algum container esperado estiver parado, a limpeza é
+adiada. Sem argumentos, permanece o deploy habitual do MyFinance.
 
 O acionador SSH fica versionado em `deploy/mfupdate-remote` e pode ser instalado
 como `~/git/bin/mfupdate`. Com opções, ele executa os pulls diretamente por SSH
@@ -330,6 +333,11 @@ com `git -C /docker/myfinance pull --ff-only`. O script atualiza somente o clone
 `myfinance/`, constrói a imagem e alterna entre `app-myfin-blue` (`172.18.0.8`)
 e `app-myfin-green` (`172.18.0.9`). A aplicação atual, o MySQL e o Redis continuam
 em execução durante a preparação.
+
+Antes do backup e do build, o deploy manual consulta o upstream do clone
+`myfinance/`. Se o checkout já estiver no commit mais recente, `mfupdate`
+avisa e pede confirmação para reconstruir a imagem. Responda `s` para continuar;
+qualquer outra resposta cancela. Esse caminho precisa de um terminal interativo.
 
 O fluxo faz `check`, verifica migrations, salva o backup quando necessário e
 aplica as migrations antes de gerar os estáticos exclusivos do novo slot.

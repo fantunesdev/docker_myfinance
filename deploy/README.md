@@ -154,9 +154,11 @@ atualizam somente as branches atuais do classificador, da infraestrutura e do
 combinadas. A opção `-a` atualiza os quatro repositórios, na ordem MyFinance,
 classificador, Docker e `reverse_proxy`. O proxy é procurado na pasta irmã de
 `BASEDIR` (padrão `/docker/reverse_proxy`); `REVERSE_PROXY_DIR` no ambiente remoto
-permite outro caminho. Com opções, o acionador executa os pulls diretamente
-por SSH, sem depender da versão do script remoto e sem chamá-lo. Sem argumentos,
-o acionador mantém o deploy manual do MyFinance.
+permite outro caminho. A opção `-c`, usada sozinha, executa a limpeza segura de
+imagens antigas e cache Docker definida pelo `mfupdate`; a limpeza é adiada se
+algum container esperado estiver parado. Com opções de atualização, o acionador
+executa os pulls diretamente por SSH, sem depender da versão do script remoto e
+sem chamá-lo. Sem argumentos, o acionador mantém o deploy manual do MyFinance.
 Após criar o backup, o `mfupdate` só limpa recursos quando os containers de
 MyFinance, MyProd e do proxy estão em execução, incluindo os bancos, os workers
 e o classificador. Nesse caso, remove imagens dangling e cache de build, além
