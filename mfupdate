@@ -7,7 +7,11 @@ UPDATE_TC=false
 UPDATE_DOCKER=false
 UPDATE_REVERSE_PROXY=false
 if [ "$#" -eq 1 ] && [ "$1" = -c ]; then
-    exec ssh -t producao 'BASEDIR="${BASEDIR:-/docker/myfinance}"; CLEAN_DOCKER_ONLY=true "$BASEDIR/mfupdate"'
+    exec ssh -t producao 'BASEDIR="${BASEDIR:-/docker/myfinance}"; "$BASEDIR/mfupdate" --clean-docker'
+fi
+if [ "$#" -eq 1 ] && [ "$1" = --clean-docker ]; then
+    CLEAN_DOCKER_ONLY=true
+    set --
 fi
 for ARG in "$@"; do
     case "$ARG" in

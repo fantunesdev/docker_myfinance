@@ -14,7 +14,7 @@ for ARG in "$@"; do
         -r) UPDATE_REVERSE_PROXY=true ;;
         -c)
             [ "$#" -eq 1 ] || { echo 'A opção -c deve ser usada sozinha.' >&2; exit 1; }
-            exec ssh -t producao 'BASEDIR="${BASEDIR:-/docker/myfinance}"; CLEAN_DOCKER_ONLY=true "$BASEDIR/mfupdate"' ;;
+            exec ssh -t producao 'BASEDIR="${BASEDIR:-/docker/myfinance}"; "$BASEDIR/mfupdate" --clean-docker' ;;
         -h|--help)
             echo 'Uso: mfupdate [-a] [-tc] [-d] [-r] | mfupdate -c'
             echo 'Sem argumentos: publica o MyFinance na VM.'
